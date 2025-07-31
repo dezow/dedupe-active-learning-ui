@@ -1,0 +1,27 @@
+# Core Flask framework
+Flask==3.1.1
+
+# Dedupe library for machine learning deduplication
+dedupe==3.0.3
+
+# Text processing and normalization
+Unidecode==1.4.0
+
+# Production WSGI server
+gunicorn>=20.0.0
+
+# Required dependencies for dedupe
+numpy==2.2.6
+scipy==1.15.3
+scikit-learn==1.7.1
+
+# For better CSV handling
+chardet==4.0.0
+
+# Flask dependencies (automatically installed but good to specify)
+Werkzeug==3.1.3
+Jinja2==3.1.6
+itsdangerous==2.2.0
+click==8.2.1
+blinker==1.9.0
+MarkupSafe==3.0.2
