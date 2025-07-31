@@ -4,7 +4,6 @@
     <title>Record Deduplication Tool</title>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <style>
-        /* Previous CSS styles remain the same... */
         * {
             margin: 0;
             padding: 0;
@@ -99,7 +98,6 @@
             font-size: 14px;
         }
         
-        /* Rest of previous styles... */
         .comparison-header {
             text-align: center;
             margin: 30px 0;
@@ -175,6 +173,7 @@
             transition: all 0.3s ease;
             text-transform: uppercase;
             letter-spacing: 0.5px;
+            position: relative;
         }
         
         .btn-match {
@@ -190,6 +189,41 @@
         .btn-unsure {
             background: linear-gradient(135deg, #ed8936, #dd6b20);
             color: white;
+        }
+        
+        /* Keyboard shortcuts display */
+        .keyboard-hints {
+            background: #ebf8ff;
+            border: 1px solid #bee3f8;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: center;
+            color: #2b6cb0;
+            font-size: 14px;
+        }
+        
+        .keyboard-shortcut {
+            display: inline-block;
+            background: #2b6cb0;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-family: monospace;
+            font-weight: bold;
+            margin: 0 4px;
+        }
+        
+        /* Button focus states for keyboard navigation */
+        .btn:focus {
+            outline: 3px solid #667eea;
+            outline-offset: 2px;
+        }
+        
+        /* Active button highlighting */
+        .btn.active {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
         }
     </style>
 </head>
@@ -219,16 +253,36 @@
                 <p>Determine if these records represent the same entity</p>
             </div>
 
+            <div class="keyboard-hints">
+                <strong>⌨️ Keyboard Shortcuts:</strong>
+                <span class="keyboard-shortcut">←</span> Match &nbsp;
+                <span class="keyboard-shortcut">→</span> Different &nbsp;
+                <span class="keyboard-shortcut">↓</span> Unsure &nbsp;
+                <span class="keyboard-shortcut">Enter</span> Finish Training
+            </div>
+
             <div id="record-pair"></div>
             
             <div class="action-buttons">
-                <button id="match-btn" class="btn btn-match">✓ Match</button>
-                <button id="distinct-btn" class="btn btn-different">✗ Different</button>
-                <button id="unsure-btn" class="btn btn-unsure">? Unsure</button>
+                <button id="match-btn" class="btn btn-match" tabindex="1">
+                    ✓ Match
+                    <div style="font-size: 12px; opacity: 0.8; margin-top: 4px;">← Left Arrow</div>
+                </button>
+                <button id="distinct-btn" class="btn btn-different" tabindex="2">
+                    ✗ Different
+                    <div style="font-size: 12px; opacity: 0.8; margin-top: 4px;">→ Right Arrow</div>
+                </button>
+                <button id="unsure-btn" class="btn btn-unsure" tabindex="3">
+                    ? Unsure
+                    <div style="font-size: 12px; opacity: 0.8; margin-top: 4px;">↓ Down Arrow</div>
+                </button>
             </div>
             
             <div style="text-align: center; margin-top: 50px;">
-                <button id="finish-btn" class="btn-primary">Finish & Train Model</button>
+                <button id="finish-btn" class="btn-primary" tabindex="4">
+                    Finish & Train Model
+                    <div style="font-size: 12px; opacity: 0.8; margin-top: 4px;">Enter Key</div>
+                </button>
             </div>
         </div>
     </div>
@@ -236,6 +290,51 @@
     <script>
         let sessionId = null;
         let statusInterval = null;
+        
+        // Keyboard event handler
+        function handleKeyPress(event) {
+            // Only handle keyboard shortcuts when labeling interface is visible
+            if ($('#labeling-interface').is(':visible')) {
+                // Prevent default behavior for our handled keys
+                switch(event.key) {
+                    case 'ArrowLeft':
+                        event.preventDefault();
+                        highlightButton('#match-btn');
+                        setTimeout(() => $('#match-btn').click(), 150);
+                        break;
+                    case 'ArrowRight':
+                        event.preventDefault();
+                        highlightButton('#distinct-btn');
+                        setTimeout(() => $('#distinct-btn').click(), 150);
+                        break;
+                    case 'ArrowDown':
+                        event.preventDefault();
+                        highlightButton('#unsure-btn');
+                        setTimeout(() => $('#unsure-btn').click(), 150);
+                        break;
+                    case 'Enter':
+                        event.preventDefault();
+                        highlightButton('#finish-btn');
+                        setTimeout(() => $('#finish-btn').click(), 150);
+                        break;
+                }
+            }
+        }
+        
+        // Visual feedback for keyboard presses
+        function highlightButton(buttonId) {
+            $(buttonId).addClass('active');
+            setTimeout(() => $(buttonId).removeClass('active'), 200);
+        }
+        
+        // Attach keyboard event listener
+        $(document).on('keydown', handleKeyPress);
+        
+        // Focus management
+        $(document).ready(function() {
+            // Ensure the page can receive keyboard events
+            $(document).attr('tabindex', -1).focus();
+        });
         
         $('#start-session').click(function() {
             $(this).text('Creating Session...').prop('disabled', true);
@@ -267,6 +366,8 @@
                     clearInterval(statusInterval);
                     $('#status-display').hide();
                     $('#labeling-interface').show();
+                    // Focus the document for keyboard events
+                    $(document).focus();
                     loadNextPair();
                 } else if (data.status === 'error') {
                     clearInterval(statusInterval);
@@ -288,13 +389,15 @@
                     $('#record-pair').html(`
                         <div style="text-align: center; padding: 60px;">
                             <h3>✅ Labeling Complete!</h3>
-                            <p>No more pairs to label. Click "Finish & Train Model" to complete.</p>
+                            <p>No more pairs to label. Press <span class="keyboard-shortcut">Enter</span> or click "Finish & Train Model" to complete.</p>
                         </div>
                     `);
                     return;
                 }
                 
                 displayRecordPair(data.pair);
+                // Ensure document stays focused for keyboard events
+                $(document).focus();
             }).fail(function() {
                 $('#record-pair').html('<div style="text-align: center; color: red; padding: 40px;">Error loading pair. Please refresh.</div>');
             });
